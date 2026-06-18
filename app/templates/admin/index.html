@@ -4,8 +4,175 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin index</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f7fa;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        h1, h2 {
+            text-align: center;
+        }
+
+        hr {
+            margin: 30px 0;
+        }
+
+        .room {
+            background: white;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 600px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .room-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        form {
+            margin-top: 10px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #4CAF50;
+            border: none;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        /* SLots */
+        .slots {
+            margin: 10px 0 20px;
+        }
+
+        .slot {
+            background: #e3f2fd;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #2196f3;
+            font-size: 13px;
+        }
+
+        .slot-time {
+            font-family: monospace;
+        }
+
+        .slot form {
+            margin: 0;
+            width: auto;
+        }
+
+        .delete-btn {
+            background: #e53935;
+            padding: 6px 10px;
+            font-size: 12px;
+            width: auto;
+        }
+
+        .delete-btn:hover {
+            background: #c62828;
+        }
+
+        .no-slots {
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 10px;
+        }
+    </style>
 </head>
+
 <body>
-    Главная для админа
+    <h1>Главная для админа</h1>
+    <hr>
+
+    <h2>Слоты</h2>
+
+    {% for room in rooms %}
+    <div class="room">
+
+        <div class="room-title">
+            Комната: {{ room.description }}
+        </div>
+
+        <!-- СЛОТЫ -->
+        <div class="slots">
+            {% for slot in room.slots %}
+                <div class="slot">
+                    <div class="slot-time">
+                        с {{ slot.start_time.strftime('%d.%m.%y %H:%M') }}
+                        до
+                        {{ slot.end_time.strftime('%d.%m.%y %H:%M') }}
+                    </div>
+
+                    <form action="delete_slot" method="post">
+                        <input type="hidden" name="id" value="{{ slot.id }}">
+                        <button class="delete-btn" type="submit">Удалить</button>
+                    </form>
+                </div>
+            {% else %}
+                <div class="no-slots">Нет слотов</div>
+            {% endfor %}
+        </div>
+
+        <!-- СОЗДАНИЕ СЛОТА -->
+        <form action="add_slot" method="post">
+            <label>Время начала:</label>
+            <input type="datetime-local" name="start_time">
+
+            <label>Время конца:</label>
+            <input type="datetime-local" name="end_time">
+
+            <input type="hidden" name="room_id" value="{{ room.id }}">
+
+            <button type="submit">Создать слот</button>
+        </form>
+    </div>
+    {% endfor %}
+
+    <hr>
+
+    <h2>Создание комнаты</h2>
+
+    <form action="add_room" method="post" class="room">
+        <input type="text" name="description" placeholder="Описание комнаты">
+        <input type="text" name="price" placeholder="Цена за сутки">
+        <button type="submit">Создать</button>
+    </form>
+
 </body>
 </html>

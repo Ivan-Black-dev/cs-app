@@ -36,6 +36,6 @@ def login():
         return jsonify({
             'ok': False,
             'message': 'Error: incorect username or password'
-        })
+        }), 401
     else:
         return render_template('main/login.html')
