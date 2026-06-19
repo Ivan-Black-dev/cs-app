@@ -1,178 +1,169 @@
 <!DOCTYPE html>
-<html lang="en">
+
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin index</title>
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f5f7fa;
-            margin: 0;
-            padding: 20px;
-            color: #333;
-        }
-
-        h1, h2 {
-            text-align: center;
-        }
-
-        hr {
-            margin: 30px 0;
-        }
-
-        .room {
-            background: white;
-            padding: 20px;
-            margin: 20px auto;
-            max-width: 600px;
-            border-radius: 12px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-        }
-
-        .room-title {
-            font-size: 16px;
-            font-weight: bold;
-            margin-bottom: 10px;
-        }
-
-        form {
-            margin-top: 10px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 5px;
-            font-size: 14px;
-        }
-
-        input {
-            width: 100%;
-            padding: 8px;
-            margin-bottom: 12px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            box-sizing: border-box;
-        }
-
-        button {
-            width: 100%;
-            padding: 10px;
-            background-color: #4CAF50;
-            border: none;
-            color: white;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 14px;
-        }
-
-        button:hover {
-            background-color: #45a049;
-        }
-
-        /* SLots */
-        .slots {
-            margin: 10px 0 20px;
-        }
-
-        .slot {
-            background: #e3f2fd;
-            padding: 10px 12px;
-            margin-bottom: 8px;
-            border-radius: 8px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-left: 4px solid #2196f3;
-            font-size: 13px;
-        }
-
-        .slot-time {
-            font-family: monospace;
-        }
-
-        .slot form {
-            margin: 0;
-            width: auto;
-        }
-
-        .delete-btn {
-            background: #e53935;
-            padding: 6px 10px;
-            font-size: 12px;
-            width: auto;
-        }
-
-        .delete-btn:hover {
-            background: #c62828;
-        }
-
-        .no-slots {
-            font-size: 13px;
-            color: #888;
-            margin-bottom: 10px;
-        }
-    </style>
+    <title>Админ панель</title>
+    <link rel="stylesheet" href="/static/styles.css">
 </head>
+<body class="page">
 
-<body>
-    <h1>Главная для админа</h1>
-    <hr>
+<div class="container">
 
-    <h2>Слоты</h2>
+<!-- Logout -->
+<div class="logout-wrapper">
+    <form method="get" action="/logout" class="form form-logout">
+        <button type="submit" class="btn btn-logout">Выйти</button>
+    </form>
+</div>
 
-    {% for room in rooms %}
-    <div class="room">
+<h1 class="title">Админ панель</h1>
 
-        <div class="room-title">
-            Комната: {{ room.description }}
-        </div>
-
-        <!-- СЛОТЫ -->
-        <div class="slots">
-            {% for slot in room.slots %}
-                <div class="slot">
-                    <div class="slot-time">
-                        с {{ slot.start_time.strftime('%d.%m.%y %H:%M') }}
-                        до
-                        {{ slot.end_time.strftime('%d.%m.%y %H:%M') }}
-                    </div>
-
-                    <form action="delete_slot" method="post">
-                        <input type="hidden" name="id" value="{{ slot.id }}">
-                        <button class="delete-btn" type="submit">Удалить</button>
-                    </form>
+<!-- Flash -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="flash-messages">
+            {% for category, message in messages %}
+                <div class="flash flash-{{ category }}">
+                    {{ message }}
                 </div>
-            {% else %}
-                <div class="no-slots">Нет слотов</div>
             {% endfor %}
         </div>
+    {% endif %}
+{% endwith %}
 
-        <!-- СОЗДАНИЕ СЛОТА -->
-        <form action="add_slot" method="post">
-            <label>Время начала:</label>
-            <input type="datetime-local" name="start_time">
+<!-- ================= USERS ================= -->
+<div class="section users">
 
-            <label>Время конца:</label>
-            <input type="datetime-local" name="end_time">
+    <h2 class="section-title">Пользователи</h2>
 
-            <input type="hidden" name="room_id" value="{{ room.id }}">
+    <!-- Добавить пользователя -->
+    <form method="POST" action="{{ url_for('admin.add_user') }}" class="form form-add-user">
 
-            <button type="submit">Создать слот</button>
-        </form>
+        <input type="text" name="name" placeholder="Имя" class="input input-name">
+
+        <input type="password" name="password" placeholder="Пароль" class="input input-password">
+
+        <label class="checkbox">
+            <input type="checkbox" name="is_admin">
+            Администратор
+        </label>
+
+        <button type="submit" class="btn btn-add-user">
+            Добавить пользователя
+        </button>
+
+    </form>
+    <br><br><br>
+    <!-- Список пользователей -->
+    <div class="users-list">
+
+        {% for user in users %}
+            <div class="user">
+
+                <div class="user-info">
+                    <span class="user-name">
+                        {{ user.name }}
+                    </span>
+
+                    <span class="user-role">
+                        {% if user.is_admin %}
+                            Админ
+                        {% else %}
+                            Пользователь
+                        {% endif %}{% if user.id == current_user.id %}(Я){% endif %}
+                    </span>
+                </div>
+                {% if user.id != current_user.id %}
+                <form method="POST" action="{{ url_for('admin.delete_user') }}" class="form form-delete-user">
+                    <input type="hidden" name="user_id" value="{{ user.id }}">
+                    <button class="btn btn-delete-user">
+                        Удалить
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        {% else %}
+            <div class="no-users">Нет пользователей</div>
+        {% endfor %}
+
     </div>
+
+</div>
+
+<!-- ================= ROOMS ================= -->
+<div class="section rooms">
+
+    <h2 class="section-title">Комнаты</h2>
+
+    <!-- Добавить комнату -->
+    <form method="POST" action="{{ url_for('admin.add_room') }}" class="form form-add-room">
+        <input type="text" name="description" placeholder="Описание" class="input">
+        <input type="number" name="price" placeholder="Цена" class="input">
+        <button type="submit" class="btn btn-add-room">Добавить</button>
+    </form>
+
+    {% for room in rooms %}
+        <div class="room">
+
+            <h3 class="room-title">
+                Комната #{{ room.id }} — {{ room.description }}
+            </h3>
+
+            <div class="room-price">Цена: {{ room.price }}</div>
+
+            <!-- Удалить комнату -->
+            <form method="POST" action="{{ url_for('admin.delete_room') }}">
+                <input type="hidden" name="room_id" value="{{ room.id }}">
+                <button class="btn btn-delete-room">Удалить комнату</button>
+            </form>
+
+            <!-- Добавить слот -->
+            <form method="POST" action="{{ url_for('admin.add_slot') }}" class="form form-add-slot">
+                <input type="hidden" name="room_id" value="{{ room.id }}">
+
+                <input type="datetime-local" name="start_time" class="input">
+                <input type="datetime-local" name="end_time" class="input">
+
+                <button class="btn btn-add-slot">Добавить слот</button>
+            </form>
+
+            <!-- Слоты -->
+            <div class="slots">
+
+                {% for slot in room.slots %}
+                    <div class="slot {% if slot.user_id %}slot-busy{% else %}slot-free{% endif %}">
+
+                        <div class="slot-info">
+                            {{ slot.start_time }} - {{ slot.end_time }}
+
+                            <span class="slot-status">
+                                {% if slot.user_id %}
+                                    Занят
+                                {% else %}
+                                    Свободен
+                                {% endif %}
+                            </span>
+                        </div>
+
+                        <form method="POST" action="{{ url_for('admin.delete_slot') }}">
+                            <input type="hidden" name="id" value="{{ slot.id }}">
+                            <button class="btn btn-delete-slot">Удалить слот</button>
+                        </form>
+
+                    </div>
+                {% else %}
+                    <div class="no-slots">Нет слотов</div>
+                {% endfor %}
+
+            </div>
+
+        </div>
     {% endfor %}
 
-    <hr>
+</div>
 
-    <h2>Создание комнаты</h2>
-
-    <form action="add_room" method="post" class="room">
-        <input type="text" name="description" placeholder="Описание комнаты">
-        <input type="text" name="price" placeholder="Цена за сутки">
-        <button type="submit">Создать</button>
-    </form>
+</div>
 
 </body>
 </html>

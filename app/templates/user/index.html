@@ -1,11 +1,128 @@
 <!DOCTYPE html>
-<html lang="en">
+
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Главная для ползователя</title>
+    <title>Бронирование слотов</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
-<body>
-    Главная для ползователя
+<body class="page">
+
+<div class="container">
+
+<!-- Logout -->
+<div class="logout-wrapper">
+    <form method="get" action="{{ url_for('main.logout') }}" class="form form-logout">
+        <button type="submit" class="btn btn-logout">Выйти</button>
+    </form>
+</div>
+
+<!-- Flash messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="flash-messages">
+            {% for category, message in messages %}
+                <div class="flash flash-{{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<h1 class="title">Мои бронирования</h1>
+
+{% for slot in user_slots %}
+    <div class="slot slot-busy">
+
+        <div class="slot-info">
+            <span class="slot-room">
+                Комната #{{ slot.room.id }}
+            </span>
+
+            <span class="slot-time">
+                {{ slot.start_time }} - {{ slot.end_time }}
+            </span>
+
+            <span class="slot-status">
+                Забронировано
+            </span>
+        </div>
+
+        <form method="POST" action="{{ url_for('user.unbook') }}">
+            <input type="hidden" name="slot_id" value="{{ slot.id }}">
+            <button type="submit" class="btn btn-cancel">
+                Отменить
+            </button>
+        </form>
+
+    </div>
+{% else %}
+    <div class="no-slots">У вас нет бронирований</div>
+{% endfor %}
+
+<h1 class="title">Доступные комнаты и слоты</h1>
+
+<!-- Rooms -->
+<div class="rooms">
+
+    {% for room in rooms %}
+        <div class="room">
+
+            <h2 class="room-title">
+                Комната #{{ room.id }} — {{ room.description }}
+            </h2>
+
+            <div class="room-info">
+                <div class="room-price">
+                    Цена: {{ room.price }}
+                </div>
+            </div>
+
+            <!-- Slots -->
+            <div class="slots">
+
+                {% set free_slots = [] %}
+
+                {% for slot in room.slots %}
+                    {% if slot.user_id is none %}
+                        {% set _ = free_slots.append(slot) %}
+                    {% endif %}
+                {% endfor %}
+
+                {% for slot in free_slots %}
+                    <div class="slot slot-free">
+
+                        <div class="slot-info">
+                            <span class="slot-time">
+                                {{ slot.start_time }} - {{ slot.end_time }}
+                            </span>
+
+                            <span class="slot-status">
+                                Свободен
+                            </span>
+                        </div>
+
+                        <form method="POST" action="{{ url_for('user.book') }}">
+                            <input type="hidden" name="slot_id" value="{{ slot.id }}">
+                            <button type="submit" class="btn btn-book">
+                                Забронировать
+                            </button>
+                        </form>
+
+                    </div>
+                {% else %}
+                    <div class="no-slots">Нет доступных слотов</div>
+                {% endfor %}
+
+            </div>
+
+        </div>
+    {% endfor %}
+
+</div>
+
+</div>
+
 </body>
 </html>
